@@ -1,0 +1,244 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.wrap { padding: 1rem 0; }
+.header { margin-bottom: 1.5rem; }
+.header h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.header p { font-size: 13px; color: var(--color-text-secondary); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; align-items: center; }
+.filter-btn { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; transition: all 0.15s; }
+.filter-btn:hover { background: var(--color-background-secondary); }
+.filter-btn.active { background: var(--color-background-info); color: var(--color-text-info); border-color: transparent; font-weight: 500; }
+.search-box { flex: 1; min-width: 180px; font-size: 13px; padding: 6px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1.25rem; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--color-text-secondary); }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.section { margin-bottom: 2rem; }
+.section-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); padding: 8px 0 10px; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.level-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; cursor: pointer; transition: border-color 0.15s; position: relative; }
+.card:hover { border-color: var(--color-border-secondary); }
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); line-height: 1.4; }
+.card-num { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; flex-shrink: 0; }
+.card-author { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: 10px; padding: 2px 6px; border-radius: 8px; }
+.tag-genre { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.tag-country { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+.count-label { font-size: 12px; color: var(--color-text-tertiary); }
+.empty { text-align: center; padding: 2rem; color: var(--color-text-tertiary); font-size: 13px; }
+</style>
+<div class="wrap">
+<div class="header">
+  <h2>민음사 세계문학전집 1~360 독서 로드맵</h2>
+  <p>난이도 순으로 분류 · 클릭하면 상세 설명을 요청할 수 있어요</p>
+</div>
+<div class="controls">
+  <input class="search-box" type="text" id="search" placeholder="제목·작가 검색..." oninput="render()">
+  <button class="filter-btn active" onclick="setFilter('all',this)">전체</button>
+  <button class="filter-btn" onclick="setFilter('1',this)">⭐ 입문</button>
+  <button class="filter-btn" onclick="setFilter('2',this)">📖 중급</button>
+  <button class="filter-btn" onclick="setFilter('3',this)">🔥 고급</button>
+  <button class="filter-btn" onclick="setFilter('4',this)">💎 심화</button>
+</div>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#4CAF50"></div>⭐ 입문 — 술술 잘 읽히는 작품</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2196F3"></div>📖 중급 — 집중이 필요하지만 흥미로운</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#FF9800"></div>🔥 고급 — 배경지식이 도움이 되는</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#9C27B0"></div>💎 심화 — 인내와 사색이 필요한</div>
+</div>
+<div id="output"></div>
+</div>
+<script>
+const BOOKS = [
+  {n:"5",t:"동물농장",a:"조지 오웰",g:"풍자소설",c:"영국",lv:1,tip:"짧고 강렬한 알레고리. 첫 책으로 완벽"},
+  {n:"47",t:"호밀밭의 파수꾼",a:"J.D. 샐린저",g:"성장소설",c:"미국",lv:1,tip:"가장 많이 팔린 세문전. 청춘의 반항"},
+  {n:"44",t:"데미안",a:"헤르만 헤세",g:"성장소설",c:"독일",lv:1,tip:"자아 탐색의 고전. 중고생부터 애독"},
+  {n:"50",t:"수레바퀴 아래서",a:"헤르만 헤세",g:"성장소설",c:"독일",lv:1,tip:"억압된 천재 소년 이야기. 감동적"},
+  {n:"58",t:"싯다르타",a:"헤르만 헤세",g:"철학소설",c:"독일",lv:1,tip:"짧고 명상적. 동양 철학 입문"},
+  {n:"4",t:"변신·시골의사",a:"프란츠 카프카",g:"단편",c:"체코",lv:1,tip:"세계에서 가장 유명한 첫 문장"},
+  {n:"25",t:"젊은 베르테르의 슬픔",a:"요한 볼프강 폰 괴테",g:"서간체소설",c:"독일",lv:1,tip:"낭만주의 고전. 짧고 감성적"},
+  {n:"43",t:"고도를 기다리며",a:"사뮈엘 베케트",g:"희곡",c:"아일랜드",lv:1,tip:"부조리극의 정수. 짧지만 깊은"},
+  {n:"75",t:"위대한 개츠비",a:"F. 스콧 피츠제럴드",g:"소설",c:"미국",lv:1,tip:"아메리칸 드림의 비극. 우아한 문체"},
+  {n:"38",t:"달과 6펜스",a:"W. 서머싯 몸",g:"소설",c:"영국",lv:1,tip:"고갱 모델. 예술가의 삶. 읽기 쉽고 재미"},
+  {n:"77",t:"1984",a:"조지 오웰",g:"디스토피아",c:"영국",lv:1,tip:"빅브라더. 현대에 더 무서운 소설"},
+  {n:"19",t:"파리대왕",a:"윌리엄 골딩",g:"소설",c:"영국",lv:1,tip:"무인도에 갇힌 소년들. 서늘한 이야기"},
+  {n:"104",t:"네루다의 우편배달부",a:"안토니오 스카르메타",g:"소설",c:"칠레",lv:1,tip:"따뜻하고 서정적. 영화로도 유명"},
+  {n:"30",t:"야성의 부름",a:"잭 런던",g:"소설",c:"미국",lv:1,tip:"황야의 개 이야기. 힘차고 읽기 쉬움"},
+  {n:"13",t:"이반 데니소비치, 수용소의 하루",a:"알렉산드르 솔제니친",g:"소설",c:"러시아",lv:1,tip:"하루를 담은 강렬한 고발문학"},
+  {n:"108",t:"달콤 쌉싸름한 초콜릿",a:"라우라 에스키벨",g:"마술적 사실주의",c:"멕시코",lv:1,tip:"음식과 사랑. 감각적이고 재미있는"},
+  {n:"103",t:"인간 실격",a:"다자이 오사무",g:"소설",c:"일본",lv:1,tip:"어둡지만 강렬히 빨려드는 자전소설"},
+  {n:"61",t:"설국",a:"가와바타 야스나리",g:"소설",c:"일본",lv:1,tip:"일본 노벨문학상. 아름다운 서정소설"},
+  {n:"266",t:"이방인",a:"알베르 카뮈",g:"실존주의",c:"프랑스",lv:1,tip:"짧고 충격적. 실존주의 입문서"},
+  {n:"278",t:"노인과 바다",a:"어니스트 헤밍웨이",g:"소설",c:"미국",lv:1,tip:"헤밍웨이 퓰리처상 작품. 짧고 강력"},
+  {n:"218",t:"세일즈맨의 죽음",a:"아서 밀러",g:"희곡",c:"미국",lv:1,tip:"아메리칸 드림의 붕괴. 감동적인 희곡"},
+  {n:"217",t:"오이디푸스 왕",a:"소포클레스",g:"희곡",c:"고대 그리스",lv:1,tip:"운명 비극의 원형. 짧고 강렬"},
+  {n:"173",t:"로미오와 줄리엣",a:"윌리엄 셰익스피어",g:"희곡",c:"영국",lv:1,tip:"세계에서 가장 유명한 사랑 이야기"},
+  {n:"172",t:"한여름 밤의 꿈",a:"윌리엄 셰익스피어",g:"희곡",c:"영국",lv:1,tip:"셰익스피어 희극 중 가장 유쾌한"},
+  {n:"310",t:"노르웨이의 숲",a:"무라카미 하루키",g:"소설",c:"일본",lv:1,tip:"하루키 입문. 청춘과 상실의 이야기"},
+  {n:"358",t:"아무도 대령에게 편지하지 않다",a:"가브리엘 가르시아 마르케스",g:"소설",c:"콜롬비아",lv:1,tip:"짧고 완벽한 마르케스. 시작하기 좋은"},
+  {n:"343",t:"시지프 신화",a:"알베르 카뮈",g:"철학 에세이",c:"프랑스",lv:1,tip:"부조리 철학 입문. 짧은 에세이"},
+  {n:"326",t:"라쇼몬",a:"아쿠타가와 류노스케",g:"단편",c:"일본",lv:1,tip:"구로사와 영화 원작. 짧고 예리한"},
+  {n:"350",t:"오 헨리 단편선",a:"오 헨리",g:"단편",c:"미국",lv:1,tip:"반전의 달인. 읽기 쉽고 유쾌"},
+  {n:"307",t:"더블린 사람들",a:"제임스 조이스",g:"단편",c:"아일랜드",lv:1,tip:"조이스 입문. 율리시스 전에 읽기 좋음"},
+  {n:"88",t:"오만과 편견",a:"제인 오스틴",g:"소설",c:"영국",lv:2,tip:"세상에서 가장 사랑받는 로맨스 소설"},
+  {n:"36",t:"마담 보바리",a:"귀스타브 플로베르",g:"소설",c:"프랑스",lv:2,tip:"19세기 사실주의 걸작. 번역이 좋음"},
+  {n:"118",t:"폭풍의 언덕",a:"에밀리 브론테",g:"소설",c:"영국",lv:2,tip:"격렬한 사랑과 복수. 영국 낭만주의"},
+  {n:"109",t:"제인 에어 1",a:"샬럿 브론테",g:"소설",c:"영국",lv:2,tip:"여성의 자아와 사랑. 몰입도 높음"},
+  {n:"45",t:"젊은 예술가의 초상",a:"제임스 조이스",g:"성장소설",c:"아일랜드",lv:2,tip:"조이스 초기작. 율리시스 전 필독"},
+  {n:"34",t:"백년의 고독 1",a:"가브리엘 가르시아 마르케스",g:"마술적 사실주의",c:"콜롬비아",lv:2,tip:"20세기 최고 소설 중 하나. 마술적 세계"},
+  {n:"97",t:"콜레라 시대의 사랑 1",a:"가브리엘 가르시아 마르케스",g:"소설",c:"콜롬비아",lv:2,tip:"사랑에 대한 가장 아름다운 소설"},
+  {n:"267",t:"페스트",a:"알베르 카뮈",g:"소설",c:"프랑스",lv:2,tip:"코로나 이후 더 빛나는 소설. 연대와 고독"},
+  {n:"29",t:"농담",a:"밀란 쿤데라",g:"소설",c:"체코",lv:2,tip:"쿤데라 입문. 정치와 개인의 비극"},
+  {n:"234",t:"참을 수 없는 존재의 가벼움",a:"밀란 쿤데라",g:"소설",c:"체코",lv:2,tip:"철학과 에로스. 쿤데라 대표작"},
+  {n:"66",t:"나르치스와 골드문트",a:"헤르만 헤세",g:"소설",c:"독일",lv:2,tip:"영혼의 두 원형. 중세 배경의 서정소설"},
+  {n:"67",t:"황야의 이리",a:"헤르만 헤세",g:"소설",c:"독일",lv:2,tip:"자아 분열과 현대 문명 비판"},
+  {n:"39",t:"폴란드의 풍차",a:"이름 바스케스-피게로아",g:"모험소설",c:"스페인",lv:2,tip:"이국적 모험. 속도감 넘치고 재미있는"},
+  {n:"70",t:"체호프 단편선",a:"안톤 체호프",g:"단편",c:"러시아",lv:2,tip:"단편의 신. 인생의 단면을 포착하는 명수"},
+  {n:"174",t:"분노의 포도 1",a:"존 스타인벡",g:"소설",c:"미국",lv:2,tip:"대공황의 비극. 퓰리처·노벨상"},
+  {n:"183",t:"순수의 시대",a:"이디스 워튼",g:"소설",c:"미국",lv:2,tip:"상류사회의 억압. 섬세한 심리묘사"},
+  {n:"181",t:"에덴의 동쪽 1",a:"존 스타인벡",g:"소설",c:"미국",lv:2,tip:"성경의 카인과 아벨. 거대한 미국 서사"},
+  {n:"212",t:"위대한 유산 1",a:"찰스 디킨스",g:"소설",c:"영국",lv:2,tip:"성장과 신분. 디킨스 최고 걸작 중 하나"},
+  {n:"87",t:"그 후",a:"나쓰메 소세키",g:"소설",c:"일본",lv:2,tip:"지식인의 사랑과 갈등. 소세키 입문"},
+  {n:"232",t:"뻐꾸기 둥지 위로 날아간 새",a:"켄 키지",g:"소설",c:"미국",lv:2,tip:"자유와 억압. 영화로도 유명한 명작"},
+  {n:"169",t:"포스트맨은 벨을 두 번 울린다",a:"제임스 M. 케인",g:"범죄소설",c:"미국",lv:2,tip:"누아르의 고전. 빠른 전개"},
+  {n:"148",t:"성역",a:"윌리엄 포크너",g:"소설",c:"미국",lv:2,tip:"남부의 어둠. 포크너 입문으로 적합"},
+  {n:"186",t:"캐치-22 1",a:"조지프 헬러",g:"풍자소설",c:"미국",lv:2,tip:"전쟁 풍자의 걸작. 유머와 비극"},
+  {n:"203",t:"톰 소여의 모험",a:"마크 트웨인",g:"모험소설",c:"미국",lv:2,tip:"미국의 소년 고전. 유쾌하고 생생"},
+  {n:"138",t:"보이지 않는 도시들",a:"이탈로 칼비노",g:"실험소설",c:"이탈리아",lv:2,tip:"마르코 폴로의 도시들. 시적인 산문"},
+  {n:"107",t:"나무 위의 남작",a:"이탈로 칼비노",g:"우화소설",c:"이탈리아",lv:2,tip:"나무 위에서 사는 남작. 경쾌하고 매혹적"},
+  {n:"84",t:"질투",a:"알랭 로브-그리예",g:"누보로망",c:"프랑스",lv:2,tip:"서술의 마술. 새로운 소설의 실험"},
+  {n:"283",t:"에마",a:"제인 오스틴",g:"소설",c:"영국",lv:2,tip:"오스틴 최고작 논의. 위트와 사회 풍자"},
+  {n:"130",t:"자기만의 방",a:"버지니아 울프",g:"에세이",c:"영국",lv:2,tip:"페미니즘 고전 에세이. 짧고 우아"},
+  {n:"316",t:"등대로",a:"버지니아 울프",g:"소설",c:"영국",lv:2,tip:"의식의 흐름 소설. 아름다운 산문"},
+  {n:"165",t:"모렐의 발명",a:"아돌포 비오이 카사레스",g:"SF",c:"아르헨티나",lv:2,tip:"환상적인 SF 단편. 보르헤스 극찬"},
+  {n:"336",t:"좁은문·전원교향곡·배덕자",a:"앙드레 지드",g:"소설",c:"프랑스",lv:2,tip:"지드 세 단편. 도덕과 욕망의 탐구"},
+  {n:"93",t:"뻬드로 빠라모",a:"후안 룰포",g:"소설",c:"멕시코",lv:2,tip:"마술적 사실주의 선구. 마르케스가 외웠다는"},
+  {n:"353",t:"전쟁과 평화 1",a:"레프 톨스토이",g:"대하소설",c:"러시아",lv:2,tip:"러시아 문학의 정점. 쉽게 읽힌다는 것이 놀라움"},
+  {n:"279",t:"무기여 잘 있어라",a:"어니스트 헤밍웨이",g:"소설",c:"미국",lv:2,tip:"1차 대전의 사랑. 헤밍웨이 스타일의 정수"},
+  {n:"280",t:"태양은 다시 떠오른다",a:"어니스트 헤밍웨이",g:"소설",c:"미국",lv:2,tip:"잃어버린 세대. 헤밍웨이 첫 장편"},
+  {n:"18",t:"고리오 영감",a:"오노레 드 발자크",g:"소설",c:"프랑스",lv:2,tip:"파리 사회의 탐욕. 발자크 입문"},
+  {n:"159",t:"주홍 글자",a:"나사니엘 호손",g:"소설",c:"미국",lv:2,tip:"청교도 사회의 죄와 벌. 미국 고전"},
+  {n:"205",t:"테스 1",a:"토마스 하디",g:"소설",c:"영국",lv:2,tip:"비극적 여인. 영국 빅토리아 소설"},
+  {n:"46",t:"카탈로니아 찬가",a:"조지 오웰",g:"논픽션",c:"영국",lv:2,tip:"스페인 내전 참전기. 생생한 르포"},
+  {n:"240",t:"키메라",a:"존 바스",g:"포스트모던",c:"미국",lv:2,tip:"신화의 재해석. 실험적이지만 재미"},
+  {n:"229",t:"아우라",a:"카를로스 푸엔테스",g:"환상소설",c:"멕시코",lv:2,tip:"짧고 이상한 환상 소설. 마성"},
+  {n:"221",t:"안나 카레니나 1",a:"레프 톨스토이",g:"소설",c:"러시아",lv:2,tip:"톨스토이 최고의 소설. 사랑의 비극"},
+  {n:"160",t:"깊은 강",a:"엔도 슈사쿠",g:"소설",c:"일본",lv:2,tip:"종교와 인생. 엔도 후기 대표작"},
+  {n:"319",t:"여자의 일생",a:"기 드 모파상",g:"소설",c:"프랑스",lv:2,tip:"모파상 장편. 한 여인의 비극적 생애"},
+  {n:"301",t:"레 미제라블 1",a:"빅토르 위고",g:"대하소설",c:"프랑스",lv:2,tip:"세계 최고의 명작. 감동과 장대함"},
+  {n:"56",t:"부덴브로크 가의 사람들 1",a:"토마스 만",g:"대하소설",c:"독일",lv:3,tip:"토마스 만 노벨상 작품. 시민계급의 몰락"},
+  {n:"3",t:"햄릿",a:"윌리엄 셰익스피어",g:"희곡",c:"영국",lv:3,tip:"'사느냐 죽느냐'. 셰익스피어 4대 비극"},
+  {n:"99",t:"맥베스",a:"윌리엄 셰익스피어",g:"희곡",c:"영국",lv:3,tip:"야망의 비극. 짧지만 농밀한"},
+  {n:"127",t:"리어 왕",a:"윌리엄 셰익스피어",g:"희곡",c:"영국",lv:3,tip:"노년과 배신. 셰익스피어 최고 비극"},
+  {n:"53",t:"오셀로",a:"윌리엄 셰익스피어",g:"희곡",c:"영국",lv:3,tip:"질투의 비극. 이아고 캐릭터가 압도적"},
+  {n:"32",t:"양철북 1",a:"귄터 그라스",g:"소설",c:"독일",lv:3,tip:"독일 문학의 기념비. 성장 거부하는 아이"},
+  {n:"112",t:"시계태엽 오렌지",a:"앤서니 버제스",g:"소설",c:"영국",lv:3,tip:"폭력과 자유의지. 영화 쿠브릭 원작"},
+  {n:"55",t:"모래의 여자",a:"아베 고보",g:"소설",c:"일본",lv:3,tip:"실존주의 일본판. 모래 속 갇힌 남자"},
+  {n:"59",t:"아들과 연인 1",a:"D.H. 로렌스",g:"소설",c:"영국",lv:3,tip:"어머니와 아들. 심층 심리소설"},
+  {n:"81",t:"내가 죽어 누워 있을 때",a:"윌리엄 포크너",g:"소설",c:"미국",lv:3,tip:"다성 서술의 실험. 포크너의 혁신"},
+  {n:"95",t:"적과 흑 1",a:"스탕달",g:"소설",c:"프랑스",lv:3,tip:"19세기 야망의 초상. 심리 분석 소설"},
+  {n:"85",t:"채털리 부인의 연인 1",a:"D.H. 로렌스",g:"소설",c:"영국",lv:3,tip:"금기와 관능. 원본 완역본"},
+  {n:"89",t:"부활 1",a:"레프 톨스토이",g:"소설",c:"러시아",lv:3,tip:"도덕적 각성. 톨스토이 후기 대표작"},
+  {n:"1",t:"변신 이야기 1",a:"오비디우스",g:"신화시",c:"로마",lv:3,tip:"그리스·로마 신화의 보고. 다양한 이야기"},
+  {n:"21",t:"파우스트 1",a:"요한 볼프강 폰 괴테",g:"희곡시",c:"독일",lv:3,tip:"독일 문학의 정점. 인류의 욕망을 담은"},
+  {n:"239",t:"지하로부터의 수기",a:"표도르 도스토옙스키",g:"소설",c:"러시아",lv:3,tip:"모순적 인간의 독백. 도스토옙스키 입문"},
+  {n:"284",t:"죄와 벌 1",a:"표도르 도스토옙스키",g:"소설",c:"러시아",lv:3,tip:"살인과 속죄. 가장 짜릿한 도스토옙스키"},
+  {n:"219",t:"안나 카레니나 1(전3권)",a:"레프 톨스토이",g:"소설",c:"러시아",lv:3,tip:"인생에서 한 번은 읽어야 할 소설"},
+  {n:"68",t:"뻬쩨르부르그 이야기",a:"니콜라이 고골",g:"단편",c:"러시아",lv:3,tip:"러시아 단편의 걸작. 환상과 풍자"},
+  {n:"62",t:"벨킨 이야기·스페이드 여왕",a:"알렉산드르 푸슈킨",g:"단편",c:"러시아",lv:3,tip:"러시아 산문 문학의 시작"},
+  {n:"178",t:"그물을 헤치고",a:"헨리 그린",g:"소설",c:"영국",lv:3,tip:"독특한 문체 실험. 숨겨진 영국 명작"},
+  {n:"11",t:"인간의 굴레에서 1",a:"W. 서머싯 몸",g:"소설",c:"영국",lv:3,tip:"자전적 성장소설. 몸 최대 걸작"},
+  {n:"48",t:"파르마의 수도원 1",a:"스탕달",g:"소설",c:"프랑스",lv:3,tip:"스탕달 최고작. 나폴레옹 시대의 청춘"},
+  {n:"254",t:"거장과 마르가리타",a:"미하일 불가코프",g:"소설",c:"러시아",lv:3,tip:"악마가 모스크바에. 소련 시대 풍자"},
+  {n:"291",t:"데카메론 1",a:"조반니 보카치오",g:"단편집",c:"이탈리아",lv:3,tip:"흑사병 피난 이야기꾼들. 유머와 에로스"},
+  {n:"63",t:"넙치 1",a:"귄터 그라스",g:"소설",c:"독일",lv:3,tip:"요리와 역사와 페미니즘. 그라스 도전작"},
+  {n:"195",t:"하드리아누스 황제의 회상록 1",a:"마르그리트 유르스나르",g:"역사소설",c:"벨기에",lv:3,tip:"로마 황제의 독백. 아름다운 산문"},
+  {n:"243",t:"불멸",a:"밀란 쿤데라",g:"소설",c:"체코",lv:3,tip:"쿤데라의 메타픽션. 철학과 소설의 경계"},
+  {n:"275",t:"픽션들",a:"호르헤 루이스 보르헤스",g:"단편",c:"아르헨티나",lv:3,tip:"미로와 거울. 20세기 가장 독창적인 단편"},
+  {n:"281",t:"알레프",a:"호르헤 루이스 보르헤스",g:"단편",c:"아르헨티나",lv:3,tip:"보르헤스 대표 단편집. 무한의 상상"},
+  {n:"42",t:"말테의 수기",a:"라이너 마리아 릴케",g:"소설",c:"독일",lv:3,tip:"시인의 산문. 실존적 불안의 기록"},
+  {n:"190",t:"보이지 않는 인간 1",a:"랄프 엘리슨",g:"소설",c:"미국",lv:3,tip:"흑인의 정체성. 미국 문학 걸작"},
+  {n:"197",t:"소피의 선택 1",a:"윌리엄 스타이런",g:"소설",c:"미국",lv:3,tip:"홀로코스트와 살아남은 자의 죄책감"},
+  {n:"171",t:"모든 것이 산산이 부서지다",a:"치누아 아체베",g:"소설",c:"나이지리아",lv:3,tip:"아프리카 문학의 이정표. 식민지배의 비극"},
+  {n:"167",t:"풀잎은 노래한다",a:"도리스 레싱",g:"소설",c:"영국",lv:3,tip:"노벨상 작가 레싱 초기작. 아프리카 배경"},
+  {n:"294",t:"나누어진 하늘",a:"크리스타 볼프",g:"소설",c:"독일",lv:3,tip:"동서 분단과 사랑. 동독 문학 걸작"},
+  {n:"271",t:"하얀 성",a:"오르한 파묵",g:"소설",c:"터키",lv:3,tip:"동서양의 정체성. 파묵 초기 매혹작"},
+  {n:"180",t:"카타리나 블룸의 잃어버린 명예",a:"하인리히 뵐",g:"소설",c:"독일",lv:3,tip:"언론의 폭력. 짧고 날카로운 사회소설"},
+  {n:"330",t:"우리 동네 아이들 1",a:"나깁 마흐푸즈",g:"소설",c:"이집트",lv:3,tip:"아랍 노벨문학상 수상자. 이집트 서사시"},
+  {n:"154",t:"카라마조프 가의 형제들 1",a:"표도르 도스토옙스키",g:"대하소설",c:"러시아",lv:4,tip:"도스토옙스키 최후 걸작. 신과 인간의 물음"},
+  {n:"150",t:"신곡 1",a:"단테 알리기에리",g:"서사시",c:"이탈리아",lv:4,tip:"지옥·연옥·천국. 서양 문학의 정점"},
+  {n:"244",t:"파우스트 박사 1",a:"토마스 만",g:"소설",c:"독일",lv:4,tip:"토마스 만 최고작. 악마와의 계약으로 그린 독일"},
+  {n:"273",t:"유리알 유희 1",a:"헤르만 헤세",g:"소설",c:"독일",lv:4,tip:"헤세 노벨상 작품. 미래의 정신 귀족국가"},
+  {n:"299",t:"압살롬, 압살롬!",a:"윌리엄 포크너",g:"소설",c:"미국",lv:4,tip:"포크너 최고작. 복잡한 서술. 읽기 어렵지만 위대"},
+  {n:"135",t:"무지개 1",a:"D.H. 로렌스",g:"소설",c:"영국",lv:4,tip:"세대에 걸친 사랑과 성. 로렌스 야심작"},
+  {n:"23",t:"빌헬름 마이스터의 수업시대 1",a:"요한 볼프강 폰 괴테",g:"교양소설",c:"독일",lv:4,tip:"교양소설의 원형. 독일 고전주의 대표작"},
+  {n:"269",t:"베를린 알렉산더 광장 1",a:"알프레트 되블린",g:"소설",c:"독일",lv:4,tip:"20세기 독일 실험소설. 조이스에 필적"},
+  {n:"249",t:"위폐범들",a:"앙드레 지드",g:"소설",c:"프랑스",lv:4,tip:"메타픽션의 선구. 소설 속 소설 쓰기"},
+  {n:"94",t:"차라투스트라는 이렇게 말했다",a:"프리드리히 니체",g:"철학",c:"독일",lv:4,tip:"니체 대표작. 초인 사상. 철학 공부 필요"},
+  {n:"263",t:"말리나",a:"잉에보르크 바흐만",g:"소설",c:"오스트리아",lv:4,tip:"여성의 내면. 오스트리아 문학 최고봉"},
+  {n:"83",t:"팡세",a:"블레즈 파스칼",g:"철학",c:"프랑스",lv:4,tip:"인간 조건의 철학 단상. 깊은 성찰"},
+  {n:"147",t:"제49호 품목의 경매",a:"토마스 핀천",g:"포스트모던",c:"미국",lv:4,tip:"핀천 입문. 짧지만 복잡한 미로소설"},
+  {n:"101",t:"페르디두르케",a:"비톨트 곰브로비치",g:"소설",c:"폴란드",lv:4,tip:"미성숙이라는 테마. 독특한 폴란드 문학"},
+  {n:"131",t:"시르트의 바닷가",a:"줄리앙 그라크",g:"소설",c:"프랑스",lv:4,tip:"환경과 분위기의 소설. 느리고 아름다운"},
+  {n:"257",t:"야콥을 둘러싼 추측들",a:"우베 욘손",g:"소설",c:"독일",lv:4,tip:"독일 전후 문학. 복합 시점의 실험"},
+];
+const LEVELS = {
+  1:{label:"⭐ 1단계 — 입문",color:"#4CAF50",bg:"#E8F5E9",desc:"처음 세계문학에 발 담그는 분께 추천. 술술 읽히면서도 강렬한 작품들"},
+  2:{label:"📖 2단계 — 중급",color:"#2196F3",bg:"#E3F2FD",desc:"문학 읽기에 익숙해진 분께. 깊이와 재미를 함께 갖춘 작품들"},
+  3:{label:"🔥 3단계 — 고급",color:"#FF9800",bg:"#FFF3E0",desc:"배경지식과 집중력이 필요하지만 그만큼 값진 작품들"},
+  4:{label:"💎 4단계 — 심화",color:"#9C27B0",bg:"#F3E5F5",desc:"인내와 사색이 필요한 작품들. 하지만 독서 이력에 영원히 남을 경험"}
+};
+let activeFilter = 'all';
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const out = document.getElementById('output');
+  const filtered = BOOKS.filter(b=>{
+    const matchQ = !q || b.t.toLowerCase().includes(q) || b.a.toLowerCase().includes(q);
+    const matchF = activeFilter==='all' || b.lv==activeFilter;
+    return matchQ && matchF;
+  });
+  if(!filtered.length){out.innerHTML='<div class="empty">검색 결과가 없습니다.</div>';return;}
+  const byLevel = {1:[],2:[],3:[],4:[]};
+  filtered.forEach(b=>byLevel[b.lv].push(b));
+  let html = '';
+  [1,2,3,4].forEach(lv=>{
+    if(!byLevel[lv].length) return;
+    const linfo = LEVELS[lv];
+    html += `<div class="section">
+      <div class="section-title">
+        <span>${linfo.label}</span>
+        <span class="count-label">(${byLevel[lv].length}종)</span>
+      </div>
+      <p style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">${linfo.desc}</p>
+      <div class="grid">`;
+    byLevel[lv].forEach(b=>{
+      html += `<div class="card" onclick="sendPrompt('민음사 세계문학전집 ${b.n}번 「${b.t}」에 대해 자세히 설명해줘. 줄거리, 작가, 읽는 포인트 등')">
+        <div class="card-top">
+          <div class="card-title">${b.t}</div>
+          <div class="card-num">#${b.n}</div>
+        </div>
+        <div class="card-author">${b.a}</div>
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:6px;font-style:italic;">${b.tip}</div>
+        <div class="card-tags">
+          <span class="tag tag-genre">${b.g}</span>
+          <span class="tag tag-country">${b.c}</span>
+        </div>
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  out.innerHTML = html;
+}
+render();
+</script>
